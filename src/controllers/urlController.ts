@@ -3,13 +3,19 @@ import { shortenUrl } from "../services/urlService.js";
 import { findBySlug } from "../repositories/urlRepository.js";
 
 export const handleShortenUrl = async (req: Request, res: Response) => {
-  const { original_url } = req.body ?? {};
-  if (!original_url) {
-    return res.status(400).json({ message: "original_url is required" });
-  }
+  try {
+    const { original_url } = req.body ?? {};
+    const error = validateUrl(original_url);
 
-  const response = await shortenUrl(original_url);
-  return res.status(201).send(response);
+    if (!error.valid) {
+      return res.status(400).send(error?.message);
+    }
+
+    const response = await shortenUrl(original_url);
+    return res.status(201).send(response);
+  } catch (err) {
+    return res.status(500).send("INTERNAL SERVER ERROR");
+  }
 };
 
 export const handleFindBySlug = async (req: Request, res: Response) => {
@@ -21,4 +27,23 @@ export const handleFindBySlug = async (req: Request, res: Response) => {
   } else {
     return res.status(404).json({ message: "URL not found" });
   }
+};
+
+const validateUrl = (url: string) => {
+  if (!url || url === "") {
+    return { valid: false, message: "URL cannot be empty" };
+  }
+  try {
+    const validUrl = new URL(url);
+    if (validUrl.protocol !== "http:" && validUrl.protocol !== "https:") {
+      return {
+        valid: false,
+        message: `Only http and https URLs are allowed.`,
+      };
+    }
+  } catch (err) {
+    return { valid: false, message: "Invalid URL format." };
+  }
+
+  return { valid: true };
 };
