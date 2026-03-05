@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { shortenUrl } from "../services/urlService.js";
 import { findBySlug } from "../repositories/urlRepository.js";
+import { recordClick } from "../repositories/clickRepository.js";
 
 export const handleShortenUrl = async (
   req: Request,
@@ -27,6 +28,7 @@ export const handleFindBySlug = async (req: Request, res: Response) => {
 
   const response = await findBySlug(slug);
   if (response) {
+    recordClick(response.id).catch(console.error);
     return res.redirect(302, response.original_url);
   } else {
     return res.status(404).json({ message: "URL not found" });
