@@ -1,8 +1,12 @@
-import type { Request, Response } from "express";
+import type { Request, Response, NextFunction } from "express";
 import { shortenUrl } from "../services/urlService.js";
 import { findBySlug } from "../repositories/urlRepository.js";
 
-export const handleShortenUrl = async (req: Request, res: Response) => {
+export const handleShortenUrl = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   try {
     const { original_url } = req.body ?? {};
     const error = validateUrl(original_url);
@@ -14,7 +18,7 @@ export const handleShortenUrl = async (req: Request, res: Response) => {
     const response = await shortenUrl(original_url);
     return res.status(201).send(response);
   } catch (err) {
-    return res.status(500).send("INTERNAL SERVER ERROR");
+    next(err);
   }
 };
 
