@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>URL Shortener</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0d;
+      --surface: #161616;
+      --border: #2a2a2a;
+      --accent: #c8f135;
+      --accent-dim: #9ab82a;
+      --text: #f0f0f0;
+      --muted: #666;
+      --input-bg: #111;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      overflow: hidden;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(200,241,53,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200,241,53,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Glowing orb */
+    body::after {
+      content: '';
+      position: fixed;
+      width: 500px;
+      height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(200,241,53,0.08) 0%, transparent 70%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      width: 100%;
+      max-width: 440px;
+      padding: 2.5rem;
+      box-shadow:
+        0 0 0 1px rgba(200,241,53,0.05),
+        0 24px 80px rgba(0,0,0,0.6),
+        inset 0 1px 0 rgba(255,255,255,0.04);
+      animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Top accent bar */
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+      border-radius: 2px 2px 0 0;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+    }
+
+    .header-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .header-icon svg {
+      width: 16px;
+      height: 16px;
+      color: #000;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .field {
+      margin-bottom: 1.25rem;
+      animation: fadeIn 0.4s ease both;
+    }
+
+    .field:nth-child(2) { animation-delay: 0.05s; }
+    .field:nth-child(3) { animation-delay: 0.1s; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    label {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+
+    label span {
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: 0;
+      color: #444;
+      font-size: 0.65rem;
+    }
+
+    input[type="text"],
+    input[type="url"] {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 0.75rem 1rem;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input::placeholder { color: #333; }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(200,241,53,0.08);
+    }
+
+    button {
+      margin-top: 0.25rem;
+      width: 100%;
+      padding: 0.85rem 1.5rem;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 2px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    button:hover {
+      background: #d4f84a;
+      box-shadow: 0 0 20px rgba(200,241,53,0.25);
+    }
+
+    button:active { transform: scale(0.98); }
+
+    button.loading { pointer-events: none; }
+
+    button .btn-text { transition: opacity 0.2s; }
+    button.loading .btn-text { opacity: 0; }
+
+    .spinner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    button.loading .spinner { opacity: 1; }
+
+    .spinner::after {
+      content: '';
+      width: 16px; height: 16px;
+      border: 2px solid rgba(0,0,0,0.3);
+      border-top-color: #000;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Result */
+    .result {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      background: rgba(200,241,53,0.04);
+      border: 1px solid rgba(200,241,53,0.2);
+      border-radius: 2px;
+      display: none;
+      animation: resultIn 0.35s cubic-bezier(0.16,1,0.3,1) both;
+    }
+
+    .result.visible { display: block; }
+
+    @keyframes resultIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-label {
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent-dim);
+      margin-bottom: 0.5rem;
+    }
+
+    .result-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .short-url {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--accent);
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.35rem 0.6rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      width: auto;
+      margin-top: 0;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .copy-btn.copied { color: var(--accent); border-color: var(--accent); }
+
+    .error {
+      margin-top: 1rem;
+      font-size: 0.75rem;
+      color: #ff6b6b;
+      display: none;
+      font-family: 'DM Mono', monospace;
+    }
+    .error.visible { display: block; }
+
+    /* Corner decoration */
+    .corner {
+      position: absolute;
+      bottom: 1rem;
+      right: 1rem;
+      font-size: 0.6rem;
+      font-family: 'DM Mono', monospace;
+      color: #222;
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+      </svg>
+    </div>
+    <h1>URL Shortener</h1>
+  </div>
+
+  <div class="field">
+    <label for="longUrl">Long URL</label>
+    <input type="url" id="longUrl" placeholder="https://example.com/very/long/url/here" autocomplete="off" spellcheck="false"/>
+  </div>
+
+  <div class="field">
+    <label for="slug">Custom Slug <span>(optional)</span></label>
+    <input type="text" id="slug" placeholder="my-slug" autocomplete="off" spellcheck="false"/>
+  </div>
+
+  <button id="shortenBtn" onclick="shorten()">
+    <span class="btn-text">Shorten</span>
+    <div class="spinner"></div>
+  </button>
+
+  <div class="error" id="error"></div>
+
+  <div class="result" id="result">
+    <div class="result-label">Short URL</div>
+    <div class="result-row">
+      <span class="short-url" id="shortUrl"></span>
+      <button class="copy-btn" id="copyBtn" onclick="copyUrl()">COPY</button>
+    </div>
+  </div>
+
+  <div class="corner">v1.0</div>
+</div>
+
+<script>
+  const shorten = async () => {
+    const urlInput = document.getElementById('longUrl');
+    const slugInput = document.getElementById('slug');
+    const btn = document.getElementById('shortenBtn');
+    const errorEl = document.getElementById('error');
+    const resultEl = document.getElementById('result');
+    const shortUrlEl = document.getElementById('shortUrl');
+
+    errorEl.classList.remove('visible');
+    resultEl.classList.remove('visible');
+
+    const url = urlInput.value.trim();
+    if (!url) {
+      showError('Please enter a URL.');
+      urlInput.focus();
+      return;
+    }
+    try { new URL(url); } catch {
+      showError('Please enter a valid URL (include https://).');
+      urlInput.focus();
+      return;
+    }
+
+    btn.classList.add('loading');
+
+    try {
+    const response = await fetch('/shorten', {                                                                                                                     
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },                                                                                                             
+    body: JSON.stringify({                                                                                                                                   
+      original_url: url,
+      custom_slug: slugInput.value.trim() || undefined
+    })
+  });
+
+    const data = await response.json();
+    
+    if (!response.ok) {                                                                                                                                            
+    showError(data.message);
+    btn.classList.remove('loading');                                                                                                                             
+    return;                                                                                                                                                  
+    }
+  const shortUrl = `${window.location.origin}/${data.slug}`;
+  shortUrlEl.innerHTML = `<a href="${shortUrl}" target="_blank" style="color: inherit;">${shortUrl}</a>`;
+  resultEl.classList.add('visible');
+  btn.classList.remove('loading');
+} catch (err) {
+    showError('Something went wrong. Please try again.');
+    btn.classList.remove('loading');      
+}
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error');
+    el.textContent = msg;
+    el.classList.add('visible');
+  }
+
+  function copyUrl() {
+    const url = document.getElementById('shortUrl').textContent;
+    const btn = document.getElementById('copyBtn');
+    navigator.clipboard.writeText(url).then(() => {
+      btn.textContent = 'COPIED';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'COPY';
+        btn.classList.remove('copied');
+      }, 2000);
+    }).catch(() => {
+      btn.textContent = 'COPY';
+    });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') shorten();
+  });
+</script>
+</body>
+</html>
